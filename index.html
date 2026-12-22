@@ -160,6 +160,9 @@
     #surprise-stage-wrap {
       transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    #in-utero-cover-box {
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     #in-utero-info-panel {
       transition:
         opacity 0.65s ease,
@@ -169,6 +172,25 @@
       transition:
         transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.6s ease;
+    }
+
+    /* Sweet rolling message animations (Stage F) */
+    .sweet-msg-item {
+      position: absolute;
+      inset-inline: 0;
+      opacity: 0;
+      transform: translateY(42px);
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sweet-msg-item.is-active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .sweet-msg-item.is-exit {
+      opacity: 0;
+      transform: translateY(-48px);
     }
   </style>
 </head>
@@ -456,6 +478,27 @@
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Stage F: Sweet Rolling Messages in the center/left while vinyl spins on the right -->
+      <div
+        id="sweet-messages-stage"
+        class="pointer-events-none hidden fixed inset-y-0 left-4 right-[44vw] z-30 flex items-center justify-center px-3 sm:px-6"
+      >
+        <div class="relative w-full max-w-[460px] min-h-[140px] flex items-center justify-center text-center">
+          <p class="sweet-msg-item text-[clamp(1.15rem,4.2vh,2.05rem)] font-extrabold leading-snug text-transparent bg-clip-text bg-gradient-to-r from-pink-200 via-white to-rose-200 drop-shadow-[0_4px_18px_rgba(244,63,94,0.3)]" data-msg-index="0">
+            Hey Zanieke, Im here for you please dont be sad
+          </p>
+          <p class="sweet-msg-item text-[clamp(1.15rem,4.2vh,2.05rem)] font-extrabold leading-snug text-transparent bg-clip-text bg-gradient-to-r from-rose-200 via-white to-pink-200 drop-shadow-[0_4px_18px_rgba(244,63,94,0.3)]" data-msg-index="1">
+            I love you sooo much bror you make me so happy
+          </p>
+          <p class="sweet-msg-item text-[clamp(1.1rem,3.9vh,1.9rem)] font-extrabold leading-snug text-transparent bg-clip-text bg-gradient-to-r from-emerald-200 via-white to-pink-200 drop-shadow-[0_4px_18px_rgba(16,185,129,0.28)]" data-msg-index="2">
+            Take care okayy baby im here for youuu everything will be okayyy
+          </p>
+          <p class="sweet-msg-item text-[clamp(1.2rem,4.5vh,2.2rem)] font-black leading-snug text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-rose-200 to-emerald-200 drop-shadow-[0_4px_22px_rgba(244,63,94,0.45)]" data-msg-index="3">
+            I LOVEEE YOUUU SMMSMS EVERYTHING WILL BE OKAYY
+          </p>
         </div>
       </div>
 
@@ -857,10 +900,13 @@
     const previewSurpriseBtnEl = document.getElementById("preview-surprise-btn");
     const surpriseOverlayEl = document.getElementById("surprise-overlay");
     const surpriseStageWrapEl = document.getElementById("surprise-stage-wrap");
+    const inUteroCoverBoxEl = document.getElementById("in-utero-cover-box");
     const inUteroCoverImgEl = document.getElementById("in-utero-cover-img");
     const inUteroInfoPanelEl = document.getElementById("in-utero-info-panel");
     const vinylWrapperEl = document.getElementById("vinyl-wrapper");
     const vinylDiscRotorEl = document.getElementById("vinyl-disc-rotor");
+    const sweetMessagesStageEl = document.getElementById("sweet-messages-stage");
+    const sweetMsgItems = Array.from(document.querySelectorAll(".sweet-msg-item"));
     const triggerVinylBtnEl = document.getElementById("trigger-vinyl-btn");
     const surpriseRestartBtnEl = document.getElementById("surprise-restart-btn");
     const audioToggleBtnEl = document.getElementById("audio-toggle-btn");
@@ -869,7 +915,7 @@
     const hsbAudioEl = document.getElementById("hsb-audio");
 
     let finaleCountdownInterval = null;
-    let surprisePhaseBTimeout = null;
+    let surpriseTimeouts = [];
     let waitingForLandscape = false;
     let surpriseAssetsLoaded = false;
 
@@ -1227,10 +1273,14 @@
         clearInterval(finaleCountdownInterval);
         finaleCountdownInterval = null;
       }
-      if (surprisePhaseBTimeout) {
-        clearTimeout(surprisePhaseBTimeout);
-        surprisePhaseBTimeout = null;
-      }
+      surpriseTimeouts.forEach(t => clearTimeout(t));
+      surpriseTimeouts = [];
+    }
+
+    function scheduleSurprise(fn, delayMs) {
+      const id = setTimeout(fn, delayMs);
+      surpriseTimeouts.push(id);
+      return id;
     }
 
     function showRotatePrompt() {
@@ -1254,19 +1304,142 @@
       if (surpriseAssetsLoaded) return;
       surpriseAssetsLoaded = true;
 
-      // Fetch real In Utero cover art & Heart-Shaped Box preview from iTunes Search API
+      // Fetch STANDARD In Utero cover art (excluding Deluxe/Anniversary editions) & Heart-Shaped Box audio preview
       try {
-        const res = await fetch("https://itunes.apple.com/search?term=Nirvana+Heart-Shaped+Box+In+Utero&entity=song&limit=3");
+        const res = await fetch("https://itunes.apple.com/search?term=Nirvana+In+Utero&entity=song&limit=15");
         if (!res.ok) throw new Error("iTunes API error");
         const data = await res.json();
         if (data.results && data.results.length > 0) {
-          const track = data.results.find(r =>
-            r.trackName && r.trackName.toLowerCase().includes("heart-shaped box")
-          ) || data.results[0];
+          const isStandardEdition = (item) => {
+            const name = (item.collectionName || "").toLowerCase();
+            return (
+              name.includes("in utero") &&
+              !name.includes("deluxe") &&
+              !name.includes("anniversary") &&
+              !name.includes("super") &&
+              !name.includes("20th") &&
+              !name.includes("30th") &&
+              !name.includes("expanded")
+            );
+          };
 
-          if (track.artworkUrl100) {
-            inUteroCoverImgEl.src = track.artworkUrl100.replace("100x100bb", "1000x1000bb");
+          const standardTrack =
+            data.results.find(r => isStandardEdition(r) && (r.trackName || "").toLowerCase().includes("heart-shaped box")) ||
+            data.results.find(r => isStandardEdition(r)) ||
+            data.results.find(r => (r.trackName || "").toLowerCase().includes("heart-shaped box")) ||
+            data.results[0];
+
+          const audioTrack =
+            data.results.find(r => (r.trackName || "").toLowerCase().includes("heart-shaped box") && r.previewUrl) ||
+            standardTrack;
+
+          if (standardTrack && standardTrack.artworkUrl100) {
+            inUteroCoverImgEl.src = standardTrack.artworkUrl100.replace("100x100bb", "1000x1000bb");
           }
+          if (audioTrack && audioTrack.previewUrl) {
+            hsbAudioEl.src = audioTrack.previewUrl;
+          }
+        }
+      } catch (err) {
+        // Fallback Wikimedia image is already set on inUteroCoverImgEl
+      }
+    }
+
+    function launchSurpriseOverlay() {
+      waitingForLandscape = false;
+      clearFinaleTimers();
+      loadSurpriseAssets();
+
+      surpriseOverlayEl.classList.remove("hidden");
+      runSurpriseAnimation();
+    }
+
+    function resetSweetMessages() {
+      sweetMessagesStageEl.classList.add("hidden");
+      sweetMsgItems.forEach(el => {
+        el.classList.remove("is-active", "is-exit");
+      });
+    }
+
+    function startSweetMessagesSequence() {
+      resetSweetMessages();
+      sweetMessagesStageEl.classList.remove("hidden");
+
+      const INTERVAL_MS = 2560; // Exactly 2.56 seconds per slide up
+
+      sweetMsgItems.forEach((msgEl, idx) => {
+        scheduleSurprise(() => {
+          // Slide out the previous message upward
+          if (idx > 0) {
+            sweetMsgItems[idx - 1].classList.remove("is-active");
+            sweetMsgItems[idx - 1].classList.add("is-exit");
+          }
+          // Roll in the current message into the center
+          msgEl.classList.add("is-active");
+        }, idx * INTERVAL_MS);
+      });
+    }
+
+    function runSurpriseAnimation() {
+      // Clear any previously scheduled surprise timers
+      surpriseTimeouts.forEach(t => clearTimeout(t));
+      surpriseTimeouts = [];
+
+      // Reset to Stage A start state:
+      // Show ONLY the In Utero album cover on the left, filling 90% height, no text, no vinyl
+      surpriseStageWrapEl.style.transform = "translateX(0)";
+      inUteroCoverBoxEl.style.opacity = "1";
+      inUteroCoverBoxEl.style.transform = "scale(1)";
+      inUteroInfoPanelEl.style.display = "block";
+      inUteroInfoPanelEl.style.opacity = "0";
+      inUteroInfoPanelEl.style.transform = "translateX(-28px)";
+      vinylWrapperEl.style.opacity = "0";
+      vinylWrapperEl.style.transform = "translateX(0)";
+      vinylDiscRotorEl.classList.remove("vinyl-spinning");
+      triggerVinylBtnEl.classList.add("hidden");
+      resetSweetMessages();
+
+      // Stage B (at 2.3s): Pop out the album info panel beside the cover
+      scheduleSurprise(() => {
+        inUteroInfoPanelEl.style.opacity = "1";
+        inUteroInfoPanelEl.style.transform = "translateX(0)";
+
+        // Stage C (after 4.0s more, i.e., 6.3s total): Fade out all album info text
+        scheduleSurprise(() => {
+          inUteroInfoPanelEl.style.opacity = "0";
+          inUteroInfoPanelEl.style.transform = "translateX(20px)";
+
+          // Stage D (after text finishes fading): Collapse panel & slide vinyl out 15% MORE
+          scheduleSurprise(() => {
+            inUteroInfoPanelEl.style.display = "none";
+            // Shift stage slightly left so cover + extended vinyl fit gracefully
+            surpriseStageWrapEl.style.transform = "translateX(-16vw)";
+
+            // Pop vinyl out 15% MORE than standard (translateX 71% vs previous 56%)
+            vinylWrapperEl.style.opacity = "1";
+            vinylWrapperEl.style.transform = "translateX(71%)";
+            vinylDiscRotorEl.classList.add("vinyl-spinning");
+            triggerVinylBtnEl.classList.remove("hidden");
+
+            // Attempt to play "Heart-Shaped Box" automatically
+            attemptPlayAudio();
+
+            // Stage E (1.2s after disc slides out): Fade away album cover completely & slide disc to the right side of screen
+            scheduleSurprise(() => {
+              inUteroCoverBoxEl.style.opacity = "0";
+              inUteroCoverBoxEl.style.transform = "scale(0.95)";
+              surpriseStageWrapEl.style.transform = "translateX(0)";
+              vinylWrapperEl.style.transform = "translateX(38vw)";
+
+              // Stage F: Show sweet rolling messages in center (left of spinning disc), every 2.56s
+              scheduleSurprise(() => {
+                startSweetMessagesSequence();
+              }, 350);
+            }, 1200);
+          }, 650);
+        }, 4000);
+      }, 2300);
+    }
           if (track.previewUrl) {
             hsbAudioEl.src = track.previewUrl;
           }
