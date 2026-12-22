@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Music Quiz for Zan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fancy Cursive for Title + Inter for UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Base styling for dark indie-rock mobile experience */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-cursive {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    /* Smooth subtle background glow on desktop framing */
+    .desktop-backdrop {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.08), transparent 40%),
+        #09090b;
+    }
+
+    /* Smooth timer bar transition */
+    #timer-bar {
+      transition: width 0.25s linear, background-color 0.4s ease;
+    }
+
+    /* Option card active/selected pulse */
+    .option-card {
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .option-card:active {
+      transform: scale(0.985);
+    }
+
+    /* Subtle fade-in for question transitions */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeInUp 0.28s ease-out forwards;
+    }
+
+    /* Modal pop animation */
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .animate-pop-in {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Spin animation for restart button */
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once {
+      animation: spinOnce 0.45s ease-in-out;
+    }
+
+    /* Heartbeat animation for finale */
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.1); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.07); }
+      70% { transform: scale(1); }
+    }
+    .animate-heartbeat {
+      animation: heartBeat 1.5s ease-in-out infinite;
+    }
+
+    /* Continuous vinyl spin */
+    @keyframes vinylSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .vinyl-spinning {
+      animation: vinylSpin 2.6s linear infinite;
+    }
+
+    /* Subtle phone rotate hint */
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      40%, 60% { transform: rotate(90deg); }
+    }
+    .animate-tilt-phone {
+      animation: tiltPhone 2.4s ease-in-out infinite;
+    }
+
+    /* Equalizer bars for playing state */
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBar 0.7s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.36s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.1s; }
+
+    /* Realistic vinyl disc grooves */
+    .vinyl-disc {
+      background:
+        repeating-radial-gradient(
+          circle at center,
+          #0a0a0c 0px,
+          #0a0a0c 2px,
+          #16161a 3px,
+          #0c0c0e 4px
+        );
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.8),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+    }
+
+    .vinyl-sheen {
+      background: conic-gradient(
+        from 210deg,
+        transparent 0deg,
+        rgba(255, 255, 255, 0.14) 24deg,
+        transparent 52deg,
+        transparent 180deg,
+        rgba(255, 255, 255, 0.1) 206deg,
+        transparent 234deg
+      );
+    }
+
+    /* Finale Stage 2 transitions */
+    #surprise-stage-wrap {
+      transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #in-utero-info-panel {
+      transition:
+        opacity 0.65s ease,
+        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #vinyl-wrapper {
+      transition:
+        transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.6s ease;
+    }
+  </style>
+</head>
+<body class="desktop-backdrop min-h-screen flex justify-center">
+
+  <!-- Mobile App Shell (~440px max-width centered on desktop) -->
+  <div id="app" class="w-full max-w-[440px] min-h-screen bg-zinc-950 border-x border-zinc-800/80 shadow-2xl flex flex-col relative overflow-x-hidden">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/90 px-3 py-3 flex items-center justify-between gap-2">
+      <!-- Top-left Skip to Last Question button -->
+      <button
+        id="skip-last-btn"
+        type="button"
+        aria-label="Skip to last question"
+        title="Skip to Question 20"
+        class="h-9 px-2.5 rounded-full bg-zinc-900 border border-zinc-700/80 flex items-center gap-1 text-[11px] font-bold text-zinc-200 hover:text-amber-300 hover:border-amber-400/60 active:scale-95 transition shrink-0"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 4 15 12 5 20 5 4"/>
+          <polygon points="15 4 21 12 15 20 15 4"/>
+        </svg>
+        <span>Skip</span>
+      </button>
+
+      <h1 class="font-cursive text-[1.6rem] sm:text-[1.75rem] leading-none text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-white to-pink-300 drop-shadow-sm text-center select-none truncate">
+        The Music Quiz for Zan
+      </h1>
+
+      <!-- Top-right reload icon button -->
+      <button
+        id="restart-btn"
+        type="button"
+        aria-label="Start from beginning"
+        title="Start from beginning"
+        class="w-9 h-9 rounded-full bg-zinc-900 border border-zinc-700/80 flex items-center justify-center text-zinc-200 hover:text-emerald-300 hover:border-emerald-400/60 active:scale-95 transition shrink-0"
+      >
+        <svg id="restart-icon" xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Timer & Progress Strip -->
+    <div id="status-strip" class="px-4 pt-3 pb-2 bg-zinc-950/70">
+      <!-- Progress & Category Badge Row -->
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span id="question-counter" class="text-xs font-semibold text-zinc-300 tracking-wide">
+            Question 1 of 20
+          </span>
+          <span id="category-badge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Nirvana
+          </span>
+        </div>
+        <!-- Numeric Countdown -->
+        <div class="flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span id="timer-text" class="text-xs font-extrabold tabular-nums text-emerald-400 min-w-[26px] text-right">30s</span>
+        </div>
+      </div>
+
+      <!-- Shrinking 30-second Timer Bar -->
+      <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden shadow-inner">
+        <div id="timer-bar" class="h-full bg-emerald-400 rounded-full" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main id="quiz-container" class="flex-1 px-4 pb-6 pt-2 flex flex-col">
+      <!-- Question Card -->
+      <div id="question-card" class="flex-1 flex flex-col animate-fade-in">
+        <!-- Question Text -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 shadow-lg mb-3">
+          <p id="question-text" class="text-[15.5px] leading-snug font-semibold text-zinc-100">
+            Loading question...
+          </p>
+        </div>
+
+        <!-- Random Goofy/Fun Image Card between Question & Options -->
+        <div id="fun-image-wrapper" class="mb-3 rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900 relative shadow-md">
+          <div id="fun-image-content" class="w-full h-36 relative flex items-center justify-center bg-zinc-900">
+            <!-- Populated dynamically with curated image + SVG fallback -->
+          </div>
+          <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 py-1.5 flex items-center justify-between">
+            <span id="fun-image-caption" class="text-[11px] font-medium text-zinc-200 truncate">
+              Rock vibes activated
+            </span>
+          </div>
+        </div>
+
+        <!-- Options List -->
+        <div id="options-container" class="flex flex-col gap-2.5 mb-4">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Submit Button -->
+        <div class="mt-auto pt-1">
+          <button
+            id="submit-btn"
+            type="button"
+            disabled
+            class="w-full py-3.5 rounded-2xl font-bold text-sm tracking-wide transition-all duration-150 bg-zinc-800 text-zinc-500 border border-zinc-700/60 cursor-not-allowed shadow-lg"
+          >
+            Select an Answer
+          </button>
+        </div>
+      </div>
+
+      <!-- Completion Screen (Hidden until Q20 is answered correctly) -->
+      <div id="completion-screen" class="hidden flex-1 flex flex-col items-center justify-center text-center py-6 px-3 animate-fade-in">
+        <!-- Stage 1: Celebration Screen with Heart & 4.6s Countdown -->
+        <div id="celebration-stage" class="w-full flex flex-col items-center justify-center">
+          <h2 class="text-xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-rose-200 to-emerald-300 leading-tight mb-5 px-2">
+            GREATTTT JOBB ZANIEKE AWWWW U SMARRTYY
+          </h2>
+
+          <!-- Large Animated Heart with 100%!! inside -->
+          <div class="relative w-44 h-44 flex items-center justify-center mb-3 animate-heartbeat">
+            <svg viewBox="0 0 100 92" class="w-full h-full drop-shadow-[0_12px_32px_rgba(244,63,94,0.45)]">
+              <defs>
+                <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fb7185" />
+                  <stop offset="55%" stop-color="#f43f5e" />
+                  <stop offset="100%" stop-color="#be123c" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M50 88 C50 88 8 60 8 28 C8 12 20 2 34 2 C42 2 47 7 50 13 C53 7 58 2 66 2 C80 2 92 12 92 28 C92 60 50 88 50 88 Z"
+                fill="url(#heartGrad)"
+                stroke="#fda4af"
+                stroke-width="1.5"
+              />
+            </svg>
+            <span class="absolute text-3xl font-black text-white drop-shadow-md tracking-tight -mt-2 select-none">
+              100%!!
+            </span>
+          </div>
+
+          <div class="text-2xl font-black tracking-widest text-emerald-400 uppercase mb-6 drop-shadow">
+            CORRECT!!!
+          </div>
+
+          <!-- 4.6-Second Countdown Bar -->
+          <div class="w-full max-w-[290px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3.5 shadow-lg">
+            <div class="flex items-center justify-between text-xs font-bold mb-2">
+              <span class="text-zinc-300">Surprise starting in...</span>
+              <span id="finale-countdown-text" class="tabular-nums text-pink-300">4.6s</span>
+            </div>
+            <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div id="finale-countdown-bar" class="h-full bg-gradient-to-r from-pink-500 via-rose-400 to-emerald-400 rounded-full" style="width: 100%; transition: width 0.08s linear;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 2 Prompt: Rotate Phone to Landscape -->
+        <div id="rotate-prompt-stage" class="hidden w-full flex flex-col items-center justify-center py-6 px-3 animate-fade-in">
+          <div class="w-20 h-20 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center mb-5 shadow-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-emerald-400 animate-tilt-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="12" height="20" x="6" y="2" rx="2" ry="2"/>
+              <path d="M12 18h.01"/>
+            </svg>
+          </div>
+          <h3 class="text-xl font-extrabold text-white leading-snug mb-3 max-w-[290px]">
+            Rotate your phone to landscape for the surprise.
+          </h3>
+          <p class="text-xs text-zinc-400 mb-6 max-w-[270px]">
+            Turn your screen sideways to unlock the full widescreen vinyl reveal.
+          </p>
+          <button
+            id="preview-surprise-btn"
+            type="button"
+            class="px-5 py-2.5 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-bold text-zinc-200 hover:border-emerald-400/70 hover:text-emerald-300 active:scale-95 transition"
+          >
+            Preview / Continue Surprise
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Fullscreen Landscape Surprise Overlay (In Utero + Spinning Vinyl + Heart-Shaped Box Audio) -->
+    <div id="surprise-overlay" class="hidden fixed inset-0 z-[60] bg-zinc-950 overflow-hidden flex items-center justify-center">
+      <!-- Subtle ambient backdrop glow -->
+      <div class="pointer-events-none absolute inset-0 opacity-40" style="background: radial-gradient(circle at 30% 50%, rgba(245, 158, 11, 0.16), transparent 48%), radial-gradient(circle at 75% 50%, rgba(244, 63, 94, 0.14), transparent 45%);"></div>
+
+      <!-- Top-right controls inside Surprise Overlay -->
+      <div class="absolute top-3 right-3 z-40 flex items-center gap-2">
+        <!-- Play / Mute Audio Toggle Pill -->
+        <button
+          id="audio-toggle-btn"
+          type="button"
+          class="h-9 px-3.5 rounded-full bg-zinc-900/90 backdrop-blur border border-zinc-700/80 text-xs font-bold text-zinc-100 flex items-center gap-2 hover:border-emerald-400/70 active:scale-95 transition shadow-lg"
+        >
+          <div id="audio-eq" class="flex items-end gap-[2px] h-3">
+            <span class="eq-bar w-[2.5px] h-full bg-emerald-400 rounded-full"></span>
+            <span class="eq-bar w-[2.5px] h-full bg-emerald-400 rounded-full"></span>
+            <span class="eq-bar w-[2.5px] h-full bg-emerald-400 rounded-full"></span>
+            <span class="eq-bar w-[2.5px] h-full bg-emerald-400 rounded-full"></span>
+          </div>
+          <span id="audio-toggle-label">Play Heart-Shaped Box</span>
+        </button>
+
+        <!-- Restart Quiz Button -->
+        <button
+          id="surprise-restart-btn"
+          type="button"
+          aria-label="Restart quiz"
+          title="Restart quiz"
+          class="w-9 h-9 rounded-full bg-zinc-900/90 backdrop-blur border border-zinc-700/80 flex items-center justify-center text-zinc-200 hover:text-emerald-300 hover:border-emerald-400/60 active:scale-95 transition shadow-lg"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Subtle bottom-left helper pill for Phase B replay / trigger -->
+      <button
+        id="trigger-vinyl-btn"
+        type="button"
+        class="hidden absolute bottom-3 left-3 z-40 px-3 py-1.5 rounded-full bg-zinc-900/85 border border-zinc-700/70 text-[11px] font-semibold text-zinc-300 hover:text-white active:scale-95 transition"
+      >
+        Replay Vinyl Reveal
+      </button>
+
+      <!-- Stage Container (shifts horizontally to center album cover in Phase B) -->
+      <div id="surprise-stage-wrap" class="relative flex items-center h-[90vh] max-h-[90vh]" style="transform: translateX(0);">
+        <!-- Vinyl Disc (starts hidden directly behind the In Utero album cover) -->
+        <div
+          id="vinyl-wrapper"
+          class="absolute left-0 top-0 h-[90vh] w-[90vh] max-w-[82vw] max-h-[82vw] flex items-center justify-center opacity-0 z-10 pointer-events-none"
+          style="transform: translateX(0);"
+        >
+          <div id="vinyl-disc-rotor" class="relative w-[92%] h-[92%] rounded-full vinyl-disc flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 rounded-full vinyl-sheen"></div>
+            <!-- Center Label -->
+            <div class="relative w-[34%] h-[34%] rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-rose-400 border-4 border-zinc-950 flex flex-col items-center justify-center text-center p-1 shadow-inner">
+              <span class="text-[clamp(6px,1.2vh,10px)] font-black uppercase tracking-widest text-zinc-950 leading-none">NIRVANA</span>
+              <span class="text-[clamp(5px,1vh,8px)] font-bold text-zinc-900/90 mt-0.5 leading-none">IN UTERO</span>
+              <div class="w-3 h-3 rounded-full bg-zinc-950 border border-zinc-700 mt-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Album Cover (90% of viewport height, square) -->
+        <div id="in-utero-cover-box" class="relative z-20 h-[90vh] w-[90vh] max-w-[82vw] max-h-[82vw] rounded-2xl overflow-hidden shadow-[0_25px_70px_rgba(0,0,0,0.9)] border border-zinc-700/60 bg-zinc-900 shrink-0">
+          <img
+            id="in-utero-cover-img"
+            src="https://commons.wikimedia.org/wiki/Special:FilePath/Nirvana_around_1992.jpg?width=800"
+            alt="Nirvana - In Utero album cover"
+            class="w-full h-full object-cover"
+          />
+        </div>
+
+        <!-- Phase A: Album Info Panel popping out from behind the right edge of the cover -->
+        <div
+          id="in-utero-info-panel"
+          class="relative z-10 -ml-2 pl-6 pr-6 py-5 rounded-r-3xl bg-zinc-900/95 border border-l-0 border-zinc-700/80 shadow-2xl backdrop-blur-md max-w-[44vw] min-w-[210px] opacity-0"
+          style="transform: translateX(-28px);"
+        >
+          <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-full px-2.5 py-0.5 mb-2">
+            Studio Album
+          </span>
+          <h2 class="text-[clamp(1.35rem,4.5vh,2.5rem)] font-black text-white leading-none tracking-tight mb-2">
+            In Utero
+          </h2>
+          <div class="space-y-1.5 text-[clamp(0.75rem,2.1vh,0.95rem)] text-zinc-300">
+            <p class="flex items-center gap-2">
+              <span class="text-zinc-500 font-semibold">Released:</span>
+              <span class="font-bold text-white">September 21, 1993</span>
+            </p>
+            <p class="flex items-center gap-2">
+              <span class="text-zinc-500 font-semibold">Total Plays:</span>
+              <span class="font-bold text-emerald-400">2.5B+ streams</span>
+            </p>
+            <div class="pt-2 mt-2 border-t border-zinc-800">
+              <span class="block text-[10px] uppercase tracking-wider font-bold text-zinc-500 mb-0.5">Artist &amp; Band</span>
+              <p class="font-bold text-pink-200 leading-snug">
+                Nirvana &mdash; Kurt Cobain, Krist Novoselic, Dave Grohl
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden HTML5 Audio element for "Heart-Shaped Box" preview -->
+      <audio id="hsb-audio" preload="auto" loop></audio>
+    </div>
+
+    <!-- Feedback Modal Overlay (Wrong / Timeout / Right) -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div class="w-full max-w-[380px] rounded-3xl border p-5 shadow-2xl animate-pop-in bg-zinc-900 border-zinc-700" id="feedback-card">
+        <div class="flex items-center gap-3 mb-3">
+          <div id="feedback-icon-wrap" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
+            <!-- Icon injected via JS -->
+          </div>
+          <div>
+            <h3 id="feedback-title" class="text-base font-extrabold text-white"></h3>
+            <p id="feedback-subtitle" class="text-xs text-zinc-400"></p>
+          </div>
+        </div>
+
+        <div id="feedback-correct-box" class="rounded-2xl bg-zinc-950/80 border border-zinc-800 p-3 mb-3">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-emerald-400 block mb-0.5">Correct Answer</span>
+          <span id="feedback-correct-answer" class="text-sm font-bold text-white"></span>
+        </div>
+
+        <p id="feedback-explanation" class="text-xs leading-relaxed text-zinc-300 mb-5"></p>
+
+        <button
+          id="feedback-action-btn"
+          type="button"
+          class="w-full py-3 rounded-2xl font-extrabold text-sm transition active:scale-95 shadow-lg"
+        >
+          Try Again
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // REAL ALBUM COVER LOOKUP (iTunes Search API + Wikimedia Commons Fallbacks)
+    // =========================================================================
+    const albumArtCache = {};
+
+    const fallbackAlbumImages = {
+      nevermind: "https://commons.wikimedia.org/wiki/Special:FilePath/Nirvana_around_1992_(high_quality).jpg?width=300",
+      inutero: "https://commons.wikimedia.org/wiki/Special:FilePath/Nirvana_around_1992.jpg?width=300",
+      bleach: "https://commons.wikimedia.org/wiki/Special:FilePath/Bleach_by_Nirvana_(Album-CD)_(US-1989).png?width=300",
+      unplugged: "https://commons.wikimedia.org/wiki/Special:FilePath/The_Man_Who_Sold_The_World_by_Nirvana_(promo).jpg?width=300",
+      showbiz: "https://commons.wikimedia.org/wiki/Special:FilePath/Matthew_bellamy1.jpg?width=300",
+      origin: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_Live_@_Rome_(9247804673).jpg?width=300",
+      resistance: "https://commons.wikimedia.org/wiki/Special:FilePath/MuseNIA.JPG?width=300",
+      blackholes: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_-_Supremacy_-_Roma.jpg?width=300",
+      absolution: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_Live_@_Rome_(9247804673).jpg?width=300",
+      secondlaw: "https://commons.wikimedia.org/wiki/Special:FilePath/MuseNIA.JPG?width=300",
+      drones: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_-_Supremacy_-_Roma.jpg?width=300",
+      simulation: "https://commons.wikimedia.org/wiki/Special:FilePath/Matthew_bellamy1.jpg?width=300",
+      wotp: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_Live_@_Rome_(9247804673).jpg?width=300",
+      single: "https://commons.wikimedia.org/wiki/Special:FilePath/Matthew_bellamy1.jpg?width=300"
+    };
+
+    function getFallbackAlbumUrl(albumKey) {
+      return fallbackAlbumImages[albumKey] || fallbackAlbumImages.single;
+    }
+
+    async function fetchRealAlbumArt(artist, songTitle, albumKey, imgElement) {
+      const cacheKey = `${artist}::${songTitle}`;
+      if (albumArtCache[cacheKey]) {
+        imgElement.src = albumArtCache[cacheKey];
+        return;
+      }
+
+      try {
+        const query = encodeURIComponent(`${artist} ${songTitle}`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=1`);
+        if (!res.ok) throw new Error("iTunes API error");
+        const data = await res.json();
+        if (data.results && data.results.length > 0 && data.results[0].artworkUrl100) {
+          const hiResUrl = data.results[0].artworkUrl100.replace("100x100bb", "300x300bb");
+          albumArtCache[cacheKey] = hiResUrl;
+          imgElement.src = hiResUrl;
+        }
+      } catch (err) {
+        // Fallback URL is already applied on the <img> element
+        albumArtCache[cacheKey] = getFallbackAlbumUrl(albumKey);
+      }
+    }
+
+    // =========================================================================
+    // REAL WIKIMEDIA COMMONS BAND & GUITAR PHOTOGRAPHS
+    // =========================================================================
+    const funImagesPool = [
+      {
+        caption: "Nirvana live at the 1992 MTV Video Music Awards",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/Nirvana_around_1992_(high_quality).jpg?width=640"
+      },
+      {
+        caption: "Muse performing live at Stadio Olimpico, Rome",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_Live_@_Rome_(9247804673).jpg?width=640"
+      },
+      {
+        caption: "Matt Bellamy ripping it live in Toronto",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/Matthew_bellamy1.jpg?width=640"
+      },
+      {
+        caption: "Muse performing during The Resistance Tour",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/MuseNIA.JPG?width=640"
+      },
+      {
+        caption: "Muse bringing the arena rock energy in Rome",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/Muse_-_Supremacy_-_Roma.jpg?width=640"
+      },
+      {
+        caption: "Vintage electric guitar closeup",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/Ibanez_Studio_ST-200_electric_guitar_closeup.jpg?width=640"
+      },
+      {
+        caption: "Electric guitar amp dialed straight up",
+        url: "https://commons.wikimedia.org/wiki/Special:FilePath/A_close-up_view_of_an_electric_guitar_amplifier_showcasing_its_controls_and_lights.jpg?width=640"
+      }
+    ];
+
+    let lastFunIndex = -1;
+    function getRandomFunImage() {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * funImagesPool.length);
+      } while (idx === lastFunIndex && funImagesPool.length > 1);
+      lastFunIndex = idx;
+      return funImagesPool[idx];
+    }
+
+    // =========================================================================
+    // EXACT 20 QUESTIONS DATA
+    // =========================================================================
+    const quizQuestions = [
+      // 1-5: NIRVANA
+      {
+        category: "Nirvana",
+        isBandSong: true,
+        question: "Which Nirvana song got its title after Kathleen Hanna of Bikini Kill spray-painted a phrase referencing a women's deodorant on Kurt Cobain's bedroom wall?",
+        options: [
+          { label: "Lithium", album: "nevermind", release: "Sep 24, 1991", plays: "510M plays" },
+          { label: "Smells Like Teen Spirit", album: "nevermind", release: "Sep 24, 1991", plays: "2.2B plays" },
+          { label: "Come as You Are", album: "nevermind", release: "Sep 24, 1991", plays: "1.4B plays" },
+          { label: "In Bloom", album: "nevermind", release: "Sep 24, 1991", plays: "390M plays" }
+        ],
+        correctIndex: 1,
+        explanation: 'Kathleen Hanna wrote "Kurt smells like Teen Spirit" on his wall, referencing the Teen Spirit deodorant worn by his then-girlfriend.'
+      },
+      {
+        category: "Nirvana",
+        isBandSong: true,
+        question: "Which track on Nevermind was deliberately kept off early tracklists and instead included as a hidden track after roughly ten minutes of silence following 'Something in the Way'?",
+        options: [
+          { label: "Territorial Pissings", album: "nevermind", release: "Sep 24, 1991", plays: "120M plays" },
+          { label: "Lounge Act", album: "nevermind", release: "Sep 24, 1991", plays: "95M plays" },
+          { label: "Endless, Nameless", album: "nevermind", release: "Sep 24, 1991", plays: "45M plays" },
+          { label: "Breed", album: "nevermind", release: "Sep 24, 1991", plays: "165M plays" }
+        ],
+        correctIndex: 2,
+        explanation: '"Endless, Nameless" was recorded in a single improvised take and tucked away as a secret track after 10 minutes of silence on Nevermind.'
+      },
+      {
+        category: "Nirvana",
+        isBandSong: true,
+        question: "During Nirvana's 1993 MTV Unplugged in New York performance, which song originally written and performed by David Bowie did the band cover?",
+        options: [
+          { label: "Starman", album: "unplugged", release: "Nov 1, 1994", plays: "310M plays" },
+          { label: "Ashes to Ashes", album: "unplugged", release: "Nov 1, 1994", plays: "125M plays" },
+          { label: "The Man Who Sold the World", album: "unplugged", release: "Nov 1, 1994", plays: "680M plays" },
+          { label: "Heroes", album: "unplugged", release: "Nov 1, 1994", plays: "420M plays" }
+        ],
+        correctIndex: 2,
+        explanation: 'Nirvana delivered an iconic acoustic cover of David Bowie\'s 1970 title track "The Man Who Sold the World."'
+      },
+      {
+        category: "Nirvana",
+        isBandSong: true,
+        question: "Which song from Nirvana's 1993 album In Utero had its title changed to 'Waif Me' on retail copies sold by chains like Walmart and Kmart because of its title and subject matter rather than its musical distortion?",
+        options: [
+          { label: "Heart-Shaped Box", album: "inutero", release: "Sep 13, 1993", plays: "740M plays" },
+          { label: "Rape Me", album: "inutero", release: "Sep 13, 1993", plays: "290M plays" },
+          { label: "Dumb", album: "inutero", release: "Sep 13, 1993", plays: "215M plays" },
+          { label: "All Apologies", album: "inutero", release: "Sep 13, 1993", plays: "310M plays" }
+        ],
+        correctIndex: 1,
+        explanation: 'Retailers refused to stock In Utero with the original title on the back cover, so it was changed to "Waif Me" for those store editions.'
+      },
+      {
+        category: "Nirvana",
+        isBandSong: true,
+        question: "Which song off Nirvana's 1989 debut album Bleach was written in part to resemble the melodic pop sensibilities of the Beatles while keeping a punk-rock edge?",
+        options: [
+          { label: "About a Girl", album: "bleach", release: "Jun 15, 1989", plays: "340M plays" },
+          { label: "Negative Creep", album: "bleach", release: "Jun 15, 1989", plays: "48M plays" },
+          { label: "School", album: "bleach", release: "Jun 15, 1989", plays: "62M plays" },
+          { label: "Floyd the Barber", album: "bleach", release: "Jun 15, 1989", plays: "39M plays" }
+        ],
+        correctIndex: 0,
+        explanation: 'Kurt Cobain wrote "About a Girl" after listening to Meet the Beatles! on repeat, blending pop melody with Bleach\'s raw sound.'
+      },
+
+      // 6-10: MUSE
+      {
+        category: "Muse",
+        isBandSong: true,
+        question: "Which Muse song got its name from the two words appearing in a dictionary right before the band's name, and ends with Matt Bellamy singing into an amplifier instead of playing a guitar solo?",
+        options: [
+          { label: "Starlight", album: "blackholes", release: "Jul 3, 2006", plays: "620M plays" },
+          { label: "Muscle Museum", album: "showbiz", release: "Sep 7, 1999", plays: "95M plays" },
+          { label: "Sunburn", album: "showbiz", release: "Sep 7, 1999", plays: "78M plays" },
+          { label: "Resistance", album: "resistance", release: "Sep 14, 2009", plays: "240M plays" }
+        ],
+        correctIndex: 1,
+        explanation: 'Matt Bellamy picked the two words directly preceding "muse" in a dictionary to name "Muscle Museum."'
+      },
+      {
+        category: "Muse",
+        isBandSong: true,
+        question: "Which song from The Resistance (2009) was originally inspired by London's G20 protests and became one of Muse's biggest chart hits?",
+        options: [
+          { label: "Uprising", album: "resistance", release: "Sep 14, 2009", plays: "810M plays" },
+          { label: "Feeling Good", album: "origin", release: "Jun 18, 2001", plays: "310M plays" },
+          { label: "Plug In Baby", album: "origin", release: "Jun 18, 2001", plays: "285M plays" },
+          { label: "Exo-Politics", album: "blackholes", release: "Jul 3, 2006", plays: "54M plays" }
+        ],
+        correctIndex: 0,
+        explanation: '"Uprising" drew inspiration from the 2009 G20 protests in London and became a massive global anthem for Muse.'
+      },
+      {
+        category: "Muse",
+        isBandSong: true,
+        question: "On Origin of Symmetry (2001), which cover song originally written by Leslie Bricusse and Anthony Newley did Muse include on the album?",
+        options: [
+          { label: "Can't Take My Eyes Off You", album: "single", release: "Sep 23, 2002", plays: "130M plays" },
+          { label: "Please, Please, Please, Let Me Get What I Want", album: "single", release: "Dec 5, 2005", plays: "19M plays" },
+          { label: "Feeling Good", album: "origin", release: "Jun 18, 2001", plays: "310M plays" },
+          { label: "The Man Who Sold the World", album: "unplugged", release: "Nov 1, 1994", plays: "680M plays" }
+        ],
+        correctIndex: 2,
+        explanation: 'Muse famously reimagined "Feeling Good" (made iconic by Nina Simone) with heavy distorted bass and megaphone vocals.'
+      },
+      {
+        category: "Muse",
+        isBandSong: true,
+        question: "Which three-part symphonic suite appears on Muse's 2009 album The Resistance?",
+        options: [
+          { label: "Exogenesis: Symphony", album: "resistance", release: "Sep 14, 2009", plays: "65M plays" },
+          { label: "The 2nd Law", album: "secondlaw", release: "Oct 1, 2012", plays: "145M plays" },
+          { label: "Drones", album: "drones", release: "Jun 5, 2015", plays: "210M plays" },
+          { label: "Simulation Theory", album: "simulation", release: "Nov 9, 2018", plays: "180M plays" }
+        ],
+        correctIndex: 0,
+        explanation: '"Exogenesis: Symphony" closes The Resistance across three orchestral parts: Overture, Cross-Pollination, and Redemption.'
+      },
+      {
+        category: "Muse",
+        isBandSong: true,
+        question: "Which song appears on Muse's 1999 debut studio album Showbiz?",
+        options: [
+          { label: "Butterflies and Hurricanes", album: "absolution", release: "Sep 15, 2003", plays: "88M plays" },
+          { label: "Cave", album: "showbiz", release: "Sep 7, 1999", plays: "42M plays" },
+          { label: "Algorithm", album: "simulation", release: "Nov 9, 2018", plays: "51M plays" },
+          { label: "Compliance", album: "wotp", release: "Aug 26, 2022", plays: "64M plays" }
+        ],
+        correctIndex: 1,
+        explanation: '"Cave" was released as the second single from Muse\'s 1999 debut album Showbiz.'
+      },
+
+      // 11-20: GUITARS
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "Which part on a guitar's headstock anchors or guides the strings and sets the nut-side end of the vibrating string length?",
+        options: ["Bridge saddle", "Nut", "Fretwire", "Truss rod"],
+        correctIndex: 1,
+        explanation: "The nut sits at the top of the fretboard, spacing the strings and defining one end of their vibrating scale length."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "Which type of electric guitar body is built from a solid piece or joined slabs of wood without hollow acoustic chambers, helping reduce feedback at high volume?",
+        options: ["Hollow-body", "Semi-hollow", "Solid-body", "Archtop"],
+        correctIndex: 2,
+        explanation: "Solid-body guitars lack resonant chambers, which greatly reduces unwanted feedback at high stage volumes."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "What are the metal strips embedded perpendicular to the fingerboard that divide the neck into distinct pitch intervals called?",
+        options: ["Tuning pegs", "Pickups", "Frets", "Strap buttons"],
+        correctIndex: 2,
+        explanation: "Frets are spaced mathematically along the fingerboard so each fret raises a string's pitch by one semitone."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "Which pickup style typically uses a single coil of wire around magnets and is known for a bright, glassy tone as well as 60-cycle hum at high gain?",
+        options: ["Humbucker", "Piezo transducer", "Single-coil", "Sustainer"],
+        correctIndex: 2,
+        explanation: "Single-coil pickups deliver crisp, articulate highs but pick up electromagnetic interference known as 60-cycle hum."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "What is the metal rod running inside the neck used to counteract string tension and adjust neck relief called?",
+        options: ["Tremolo bar", "Truss rod", "Control plate", "Output jack"],
+        correctIndex: 1,
+        explanation: "Turning the truss rod adjusts the forward or backward bow (relief) of the guitar neck against string tension."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "Which type of acoustic guitar traditionally uses nylon strings rather than steel strings, giving it a warmer, softer tone and wider neck spacing?",
+        options: ["Dreadnought", "Classical guitar", "Twelve-string", "Resonator"],
+        correctIndex: 1,
+        explanation: "Classical guitars use nylon strings and wider fingerboards tailored for fingerstyle playing and warm tone."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "What is the term for a bridge system—such as a Floyd Rose or synchronized vibrato—that lets a player temporarily pitch strings up or down?",
+        options: ["Fixed bridge", "Stopbar tailpiece", "Tremolo (vibrato) bridge", "String-through ferrule"],
+        correctIndex: 2,
+        explanation: "A tremolo/vibrato bridge pivots using a whammy bar to raise or lower string pitch dynamically."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "Which part of a guitar connects the strings to the body and transmits string vibration into the body or pickup system?",
+        options: ["Nut", "Pickguard", "Bridge", "Headstock"],
+        correctIndex: 2,
+        explanation: "The bridge anchors the strings at the lower end and transfers their vibrations into the guitar body."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "What is a semi-hollow electric guitar's central solid wood block inside the body primarily designed to do?",
+        options: [
+          "Hold extra tuning machines",
+          "Increase sustain and reduce feedback compared to a full hollow-body",
+          "Replace the truss rod",
+          "House the strap lock mechanism"
+        ],
+        correctIndex: 1,
+        explanation: "A solid center block preserves airy hollow-body resonance while boosting sustain and resisting feedback."
+      },
+      {
+        category: "Guitars",
+        isBandSong: false,
+        question: "What are the small inlays (dots, blocks, or traps) set into or along the fingerboard mainly used for?",
+        options: [
+          "Amplifying acoustic volume",
+          "Visual position reference along the neck",
+          "Locking the strings in tune",
+          "Grounding the electronics"
+        ],
+        correctIndex: 1,
+        explanation: "Inlays serve as quick visual landmarks on key frets (like 3, 5, 7, 9, and 12) so players can navigate the neck effortlessly."
+      }
+    ];
+
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    let currentQuestionIndex = 0;
+    let selectedOptionIndex = null;
+    let timeRemaining = 30;
+    let timerInterval = null;
+    let isLocked = false;
+
+    const QUESTION_DURATION = 30;
+
+    // DOM Elements
+    const questionCounterEl = document.getElementById("question-counter");
+    const categoryBadgeEl = document.getElementById("category-badge");
+    const timerTextEl = document.getElementById("timer-text");
+    const timerBarEl = document.getElementById("timer-bar");
+    const statusStripEl = document.getElementById("status-strip");
+    const questionCardEl = document.getElementById("question-card");
+    const questionTextEl = document.getElementById("question-text");
+    const funImageContentEl = document.getElementById("fun-image-content");
+    const funImageCaptionEl = document.getElementById("fun-image-caption");
+    const optionsContainerEl = document.getElementById("options-container");
+    const submitBtnEl = document.getElementById("submit-btn");
+    const completionScreenEl = document.getElementById("completion-screen");
+    const restartBtnEl = document.getElementById("restart-btn");
+    const restartIconEl = document.getElementById("restart-icon");
+    const completionRestartBtnEl = document.getElementById("completion-restart-btn");
+    const skipLastBtnEl = document.getElementById("skip-last-btn");
+
+    // Finale & Surprise Elements
+    const celebrationStageEl = document.getElementById("celebration-stage");
+    const finaleCountdownTextEl = document.getElementById("finale-countdown-text");
+    const finaleCountdownBarEl = document.getElementById("finale-countdown-bar");
+    const rotatePromptStageEl = document.getElementById("rotate-prompt-stage");
+    const previewSurpriseBtnEl = document.getElementById("preview-surprise-btn");
+    const surpriseOverlayEl = document.getElementById("surprise-overlay");
+    const surpriseStageWrapEl = document.getElementById("surprise-stage-wrap");
+    const inUteroCoverImgEl = document.getElementById("in-utero-cover-img");
+    const inUteroInfoPanelEl = document.getElementById("in-utero-info-panel");
+    const vinylWrapperEl = document.getElementById("vinyl-wrapper");
+    const vinylDiscRotorEl = document.getElementById("vinyl-disc-rotor");
+    const triggerVinylBtnEl = document.getElementById("trigger-vinyl-btn");
+    const surpriseRestartBtnEl = document.getElementById("surprise-restart-btn");
+    const audioToggleBtnEl = document.getElementById("audio-toggle-btn");
+    const audioToggleLabelEl = document.getElementById("audio-toggle-label");
+    const audioEqEl = document.getElementById("audio-eq");
+    const hsbAudioEl = document.getElementById("hsb-audio");
+
+    let finaleCountdownInterval = null;
+    let surprisePhaseBTimeout = null;
+    let waitingForLandscape = false;
+    let surpriseAssetsLoaded = false;
+
+    // Modal Elements
+    const feedbackModalEl = document.getElementById("feedback-modal");
+    const feedbackCardEl = document.getElementById("feedback-card");
+    const feedbackIconWrapEl = document.getElementById("feedback-icon-wrap");
+    const feedbackTitleEl = document.getElementById("feedback-title");
+    const feedbackSubtitleEl = document.getElementById("feedback-subtitle");
+    const feedbackCorrectBoxEl = document.getElementById("feedback-correct-box");
+    const feedbackCorrectAnswerEl = document.getElementById("feedback-correct-answer");
+    const feedbackExplanationEl = document.getElementById("feedback-explanation");
+    const feedbackActionBtnEl = document.getElementById("feedback-action-btn");
+
+    // =========================================================================
+    // TIMER LOGIC
+    // =========================================================================
+    function startTimer() {
+      stopTimer();
+      timeRemaining = QUESTION_DURATION;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeRemaining = Math.max(0, timeRemaining - 0.25);
+        updateTimerUI();
+
+        if (timeRemaining <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 250);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const pct = (timeRemaining / QUESTION_DURATION) * 100;
+      timerBarEl.style.width = `${pct}%`;
+      timerTextEl.textContent = `${Math.ceil(timeRemaining)}s`;
+
+      // Shift color: emerald -> amber -> rose
+      timerBarEl.classList.remove("bg-emerald-400", "bg-amber-400", "bg-rose-500");
+      timerTextEl.classList.remove("text-emerald-400", "text-amber-400", "text-rose-400");
+
+      if (pct > 50) {
+        timerBarEl.classList.add("bg-emerald-400");
+        timerTextEl.classList.add("text-emerald-400");
+      } else if (pct > 25) {
+        timerBarEl.classList.add("bg-amber-400");
+        timerTextEl.classList.add("text-amber-400");
+      } else {
+        timerBarEl.classList.add("bg-rose-500");
+        timerTextEl.classList.add("text-rose-400");
+      }
+    }
+
+    // =========================================================================
+    // RENDER QUESTION
+    // =========================================================================
+    function renderQuestion() {
+      isLocked = false;
+      selectedOptionIndex = null;
+      updateSubmitButton();
+
+      const q = quizQuestions[currentQuestionIndex];
+
+      // Show quiz view, hide completion
+      statusStripEl.classList.remove("hidden");
+      questionCardEl.classList.remove("hidden");
+      completionScreenEl.classList.add("hidden");
+
+      // Trigger subtle fade animation
+      questionCardEl.classList.remove("animate-fade-in");
+      void questionCardEl.offsetWidth;
+      questionCardEl.classList.add("animate-fade-in");
+
+      // Header progress & badge
+      questionCounterEl.textContent = `Question ${currentQuestionIndex + 1} of ${quizQuestions.length}`;
+      categoryBadgeEl.textContent = q.category;
+
+      // Style category badge
+      categoryBadgeEl.className = "text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border";
+      if (q.category === "Nirvana") {
+        categoryBadgeEl.classList.add("bg-emerald-500/15", "text-emerald-300", "border-emerald-500/30");
+      } else if (q.category === "Muse") {
+        categoryBadgeEl.classList.add("bg-pink-500/15", "text-pink-300", "border-pink-500/30");
+      } else {
+        categoryBadgeEl.classList.add("bg-sky-500/15", "text-sky-300", "border-sky-500/30");
+      }
+
+      // Question text
+      questionTextEl.textContent = q.question;
+
+      // Random real Wikimedia Commons photograph between question & options
+      const funImg = getRandomFunImage();
+      const backupImg = funImagesPool[0].url;
+      funImageContentEl.innerHTML = `
+        <img
+          src="${funImg.url}"
+          alt="${funImg.caption}"
+          loading="eager"
+          class="w-full h-36 object-cover object-center transition-opacity duration-300"
+          onerror="this.onerror=null; this.src='${backupImg}';"
+        />
+      `;
+      funImageCaptionEl.textContent = funImg.caption;
+
+      // Render Options
+      optionsContainerEl.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.index = idx;
+
+        if (q.isBandSong) {
+          // Album-card horizontal rectangle option for Nirvana & Muse with real album cover
+          const fallbackUrl = getFallbackAlbumUrl(opt.album);
+          btn.className =
+            "option-card w-full text-left flex items-center gap-3 p-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 hover:border-zinc-600 focus:outline-none shadow-sm";
+          btn.innerHTML = `
+            <div class="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-zinc-700/70 shadow-inner bg-zinc-950">
+              <img
+                src="${fallbackUrl}"
+                alt="${opt.label} cover art"
+                class="album-art-img w-full h-full object-cover"
+                onerror="this.onerror=null; this.src='${fallbackUrl}';"
+              />
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-[14px] text-white leading-tight truncate">${opt.label}</div>
+              <div class="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-zinc-400">
+                <span class="flex items-center gap-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                  ${opt.release}
+                </span>
+                <span class="flex items-center gap-1 text-emerald-300/90 font-medium">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  ${opt.plays}
+                </span>
+              </div>
+            </div>
+            <div class="radio-dot w-5 h-5 rounded-full border-2 border-zinc-700 shrink-0 mr-1 flex items-center justify-center transition-colors"></div>
+          `;
+
+          // Fetch real album art live from the iTunes Search API
+          const imgEl = btn.querySelector(".album-art-img");
+          fetchRealAlbumArt(q.category, opt.label, opt.album, imgEl);
+        } else {
+          // Clean tappable A/B/C/D card for Guitar questions
+          btn.className =
+            "option-card w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 hover:border-zinc-600 focus:outline-none shadow-sm";
+          btn.innerHTML = `
+            <span class="letter-badge w-8 h-8 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-300 font-extrabold text-xs flex items-center justify-center shrink-0 transition-colors">
+              ${letters[idx]}
+            </span>
+            <span class="flex-1 text-[13.5px] font-semibold text-zinc-100 leading-snug">
+              ${opt}
+            </span>
+          `;
+        }
+
+        btn.addEventListener("click", () => selectOption(idx));
+        optionsContainerEl.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function selectOption(idx) {
+      if (isLocked) return;
+      selectedOptionIndex = idx;
+
+      const q = quizQuestions[currentQuestionIndex];
+      const buttons = optionsContainerEl.querySelectorAll("button.option-card");
+
+      buttons.forEach((btn, i) => {
+        if (i === idx) {
+          btn.classList.add("border-emerald-400", "bg-emerald-500/10", "shadow-emerald-500/10");
+          btn.classList.remove("border-zinc-800", "bg-zinc-900/90");
+          if (q.isBandSong) {
+            const dot = btn.querySelector(".radio-dot");
+            dot.classList.add("border-emerald-400", "bg-emerald-400");
+            dot.innerHTML = `<div class="w-2 h-2 rounded-full bg-zinc-950"></div>`;
+          } else {
+            const badge = btn.querySelector(".letter-badge");
+            badge.classList.add("bg-emerald-400", "text-zinc-950", "border-emerald-300");
+            badge.classList.remove("bg-zinc-800", "text-zinc-300", "border-zinc-700");
+          }
+        } else {
+          btn.classList.remove("border-emerald-400", "bg-emerald-500/10", "shadow-emerald-500/10");
+          btn.classList.add("border-zinc-800", "bg-zinc-900/90");
+          if (q.isBandSong) {
+            const dot = btn.querySelector(".radio-dot");
+            dot.classList.remove("border-emerald-400", "bg-emerald-400");
+            dot.innerHTML = "";
+          } else {
+            const badge = btn.querySelector(".letter-badge");
+            badge.classList.remove("bg-emerald-400", "text-zinc-950", "border-emerald-300");
+            badge.classList.add("bg-zinc-800", "text-zinc-300", "border-zinc-700");
+          }
+        }
+      });
+
+      updateSubmitButton();
+    }
+
+    function updateSubmitButton() {
+      if (selectedOptionIndex === null) {
+        submitBtnEl.disabled = true;
+        submitBtnEl.textContent = "Select an Answer";
+        submitBtnEl.className =
+          "w-full py-3.5 rounded-2xl font-bold text-sm tracking-wide transition-all duration-150 bg-zinc-800 text-zinc-500 border border-zinc-700/60 cursor-not-allowed";
+      } else {
+        submitBtnEl.disabled = false;
+        submitBtnEl.textContent = "Submit Answer";
+        submitBtnEl.className =
+          "w-full py-3.5 rounded-2xl font-extrabold text-sm tracking-wide transition-all duration-150 bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.98] cursor-pointer";
+      }
+    }
+
+    // =========================================================================
+    // SUBMISSION & FEEDBACK MODAL
+    // =========================================================================
+    submitBtnEl.addEventListener("click", () => {
+      if (isLocked || selectedOptionIndex === null) return;
+      isLocked = true;
+      stopTimer();
+
+      const q = quizQuestions[currentQuestionIndex];
+      const isCorrect = selectedOptionIndex === q.correctIndex;
+      const correctText = q.isBandSong ? q.options[q.correctIndex].label : q.options[q.correctIndex];
+
+      if (isCorrect) {
+        showFeedbackModal({
+          type: "correct",
+          title: "Nailed It!",
+          subtitle: "You got that one right.",
+          correctAnswer: correctText,
+          explanation: q.explanation,
+          buttonText: currentQuestionIndex === quizQuestions.length - 1 ? "Finish Quiz" : "Next Question"
+        });
+      } else {
+        showFeedbackModal({
+          type: "wrong",
+          title: "Not Quite!",
+          subtitle: "You'll get the exact same question again.",
+          correctAnswer: correctText,
+          explanation: q.explanation,
+          buttonText: "Try Again"
+        });
+      }
+    });
+
+    function handleTimeout() {
+      isLocked = true;
+      const q = quizQuestions[currentQuestionIndex];
+      const correctText = q.isBandSong ? q.options[q.correctIndex].label : q.options[q.correctIndex];
+
+      showFeedbackModal({
+        type: "timeout",
+        title: "Time's Up!",
+        subtitle: "30 seconds ran out — try the exact same question again.",
+        correctAnswer: correctText,
+        explanation: q.explanation,
+        buttonText: "Try Again"
+      });
+    }
+
+    function showFeedbackModal({ type, title, subtitle, correctAnswer, explanation, buttonText }) {
+      feedbackTitleEl.textContent = title;
+      feedbackSubtitleEl.textContent = subtitle;
+      feedbackCorrectAnswerEl.textContent = correctAnswer;
+      feedbackExplanationEl.textContent = explanation;
+      feedbackActionBtnEl.textContent = buttonText;
+
+      if (type === "correct") {
+        feedbackCardEl.className = "w-full max-w-[380px] rounded-3xl border p-5 shadow-2xl animate-pop-in bg-zinc-900 border-emerald-500/50";
+        feedbackIconWrapEl.className = "w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-400";
+        feedbackIconWrapEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+        feedbackActionBtnEl.className = "w-full py-3 rounded-2xl font-extrabold text-sm transition active:scale-95 shadow-lg bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950";
+      } else {
+        feedbackCardEl.className = "w-full max-w-[380px] rounded-3xl border p-5 shadow-2xl animate-pop-in bg-zinc-900 border-rose-500/50";
+        feedbackIconWrapEl.className = "w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-rose-500/15 text-rose-400";
+        feedbackIconWrapEl.innerHTML = type === "timeout"
+          ? `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+        feedbackActionBtnEl.className = "w-full py-3 rounded-2xl font-extrabold text-sm transition active:scale-95 shadow-lg bg-rose-500 text-white hover:bg-rose-400";
+      }
+
+      feedbackModalEl.classList.remove("hidden");
+
+      // Assign action handler
+      feedbackActionBtnEl.onclick = () => {
+        feedbackModalEl.classList.add("hidden");
+        if (type === "correct") {
+          if (currentQuestionIndex < quizQuestions.length - 1) {
+            currentQuestionIndex++;
+            renderQuestion();
+          } else {
+            showCompletionScreen();
+          }
+        } else {
+          // Wrong or Timeout: Retry the EXACT same question with a fresh 30s timer
+          renderQuestion();
+        }
+      };
+    }
+
+    function showCompletionScreen() {
+      stopTimer();
+      clearFinaleTimers();
+      statusStripEl.classList.add("hidden");
+      questionCardEl.classList.add("hidden");
+      completionScreenEl.classList.remove("hidden");
+
+      // Show Stage 1 (Celebration + 4.6s countdown)
+      celebrationStageEl.classList.remove("hidden");
+      rotatePromptStageEl.classList.add("hidden");
+      waitingForLandscape = false;
+
+      // Preload real In Utero cover + Heart-Shaped Box preview URL right away
+      loadSurpriseAssets();
+
+      const TOTAL_MS = 4600;
+      const startTime = Date.now();
+      finaleCountdownTextEl.textContent = "4.6s";
+      finaleCountdownBarEl.style.width = "100%";
+
+      finaleCountdownInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const leftMs = Math.max(0, TOTAL_MS - elapsed);
+        const leftSec = (leftMs / 1000).toFixed(1);
+        const pct = (leftMs / TOTAL_MS) * 100;
+
+        finaleCountdownTextEl.textContent = `${leftSec}s`;
+        finaleCountdownBarEl.style.width = `${pct}%`;
+
+        if (leftMs <= 0) {
+          clearInterval(finaleCountdownInterval);
+          finaleCountdownInterval = null;
+          showRotatePrompt();
+        }
+      }, 60);
+    }
+
+    function clearFinaleTimers() {
+      if (finaleCountdownInterval) {
+        clearInterval(finaleCountdownInterval);
+        finaleCountdownInterval = null;
+      }
+      if (surprisePhaseBTimeout) {
+        clearTimeout(surprisePhaseBTimeout);
+        surprisePhaseBTimeout = null;
+      }
+    }
+
+    function showRotatePrompt() {
+      celebrationStageEl.classList.add("hidden");
+      rotatePromptStageEl.classList.remove("hidden");
+      waitingForLandscape = true;
+
+      // Automatically transition if already in landscape (width > height)
+      if (window.innerWidth > window.innerHeight) {
+        launchSurpriseOverlay();
+      }
+    }
+
+    function handleOrientationCheck() {
+      if (waitingForLandscape && window.innerWidth > window.innerHeight) {
+        launchSurpriseOverlay();
+      }
+    }
+
+    async function loadSurpriseAssets() {
+      if (surpriseAssetsLoaded) return;
+      surpriseAssetsLoaded = true;
+
+      // Fetch real In Utero cover art & Heart-Shaped Box preview from iTunes Search API
+      try {
+        const res = await fetch("https://itunes.apple.com/search?term=Nirvana+Heart-Shaped+Box+In+Utero&entity=song&limit=3");
+        if (!res.ok) throw new Error("iTunes API error");
+        const data = await res.json();
+        if (data.results && data.results.length > 0) {
+          const track = data.results.find(r =>
+            r.trackName && r.trackName.toLowerCase().includes("heart-shaped box")
+          ) || data.results[0];
+
+          if (track.artworkUrl100) {
+            inUteroCoverImgEl.src = track.artworkUrl100.replace("100x100bb", "1000x1000bb");
+          }
+          if (track.previewUrl) {
+            hsbAudioEl.src = track.previewUrl;
+          }
+        }
+      } catch (err) {
+        // Fallback Wikimedia image is already set on inUteroCoverImgEl
+      }
+    }
+
+    function launchSurpriseOverlay() {
+      waitingForLandscape = false;
+      clearFinaleTimers();
+      loadSurpriseAssets();
+
+      surpriseOverlayEl.classList.remove("hidden");
+      runSurpriseAnimation();
+    }
+
+    function runSurpriseAnimation() {
+      if (surprisePhaseBTimeout) {
+        clearTimeout(surprisePhaseBTimeout);
+        surprisePhaseBTimeout = null;
+      }
+
+      // Reset to Phase A start state
+      surpriseStageWrapEl.style.transform = "translateX(0)";
+      inUteroInfoPanelEl.style.display = "block";
+      inUteroInfoPanelEl.style.opacity = "0";
+      inUteroInfoPanelEl.style.transform = "translateX(-28px)";
+      vinylWrapperEl.style.opacity = "0";
+      vinylWrapperEl.style.transform = "translateX(0)";
+      vinylDiscRotorEl.classList.remove("vinyl-spinning");
+      triggerVinylBtnEl.classList.add("hidden");
+
+      // Phase A: Pop out the In Utero info panel from behind the album cover
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          inUteroInfoPanelEl.style.opacity = "1";
+          inUteroInfoPanelEl.style.transform = "translateX(0)";
+        }, 120);
+      });
+
+      // Phase B: After 4 seconds, fade out all text, center album cover, slide vinyl out & spin
+      surprisePhaseBTimeout = setTimeout(() => {
+        // Fade out all text
+        inUteroInfoPanelEl.style.opacity = "0";
+        inUteroInfoPanelEl.style.transform = "translateX(20px)";
+
+        setTimeout(() => {
+          // Collapse the info panel so the cover centers cleanly
+          inUteroInfoPanelEl.style.display = "none";
+          // Shift cover slightly left of dead-center so cover + vinyl sit balanced on screen
+          surpriseStageWrapEl.style.transform = "translateX(-14vw)";
+
+          // Slide vinyl disc out from behind the right side of the cover
+          vinylWrapperEl.style.opacity = "1";
+          vinylWrapperEl.style.transform = "translateX(56%)";
+          vinylDiscRotorEl.classList.add("vinyl-spinning");
+          triggerVinylBtnEl.classList.remove("hidden");
+
+          // Attempt to play "Heart-Shaped Box" automatically
+          attemptPlayAudio();
+        }, 550);
+      }, 4000);
+    }
+
+    function updateAudioUI(isPlaying) {
+      if (isPlaying) {
+        audioToggleLabelEl.textContent = "Pause Heart-Shaped Box";
+        audioEqEl.style.opacity = "1";
+      } else {
+        audioToggleLabelEl.textContent = "Play Heart-Shaped Box";
+        audioEqEl.style.opacity = "0.35";
+      }
+    }
+
+    function attemptPlayAudio() {
+      if (!hsbAudioEl.src) return;
+      const playPromise = hsbAudioEl.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => updateAudioUI(true))
+          .catch(() => updateAudioUI(false));
+      }
+    }
+
+    audioToggleBtnEl.addEventListener("click", () => {
+      if (hsbAudioEl.paused) {
+        attemptPlayAudio();
+      } else {
+        hsbAudioEl.pause();
+        updateAudioUI(false);
+      }
+    });
+
+    previewSurpriseBtnEl.addEventListener("click", launchSurpriseOverlay);
+    triggerVinylBtnEl.addEventListener("click", runSurpriseAnimation);
+    window.addEventListener("resize", handleOrientationCheck);
+    window.addEventListener("orientationchange", handleOrientationCheck);
+
+    // =========================================================================
+    // SKIP & RESTART HANDLERS
+    // =========================================================================
+    function skipToLastQuestion() {
+      stopTimer();
+      clearFinaleTimers();
+      waitingForLandscape = false;
+      feedbackModalEl.classList.add("hidden");
+      surpriseOverlayEl.classList.add("hidden");
+      hsbAudioEl.pause();
+      currentQuestionIndex = quizQuestions.length - 1;
+      renderQuestion();
+    }
+
+    function restartQuiz() {
+      stopTimer();
+      clearFinaleTimers();
+      waitingForLandscape = false;
+      feedbackModalEl.classList.add("hidden");
+      surpriseOverlayEl.classList.add("hidden");
+      hsbAudioEl.pause();
+      hsbAudioEl.currentTime = 0;
+      updateAudioUI(false);
+      currentQuestionIndex = 0;
+
+      // Spin the reload icon
+      restartIconEl.classList.remove("spin-once");
+      void restartIconEl.offsetWidth;
+      restartIconEl.classList.add("spin-once");
+
+      renderQuestion();
+    }
+
+    skipLastBtnEl.addEventListener("click", skipToLastQuestion);
+    restartBtnEl.addEventListener("click", restartQuiz);
+    if (completionRestartBtnEl) {
+      completionRestartBtnEl.addEventListener("click", restartQuiz);
+    }
+    surpriseRestartBtnEl.addEventListener("click", restartQuiz);
+
+    // Boot app on load
+    window.addEventListener("DOMContentLoaded", () => {
+      updateAudioUI(false);
+      renderQuestion();
+    });
+  </script>
+</body>
+</html>
